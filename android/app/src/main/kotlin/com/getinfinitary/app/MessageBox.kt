@@ -231,6 +231,12 @@ fun MessageBox(
         }
     }
     val input = remember { FocusRequester() }
+    val focusAsks by draft.focusAsks
+    LaunchedEffect(focusAsks) {
+        if (focusAsks == 0) return@LaunchedEffect
+        withFrameNanos { }
+        input.requestFocus()
+    }
     var edits by remember { mutableIntStateOf(0) }
     LaunchedEffect(edits) {
         if (edits == 0) return@LaunchedEffect
@@ -601,7 +607,10 @@ private fun TakeBackMenu(open: Boolean, close: () -> Unit, moves: TakeBackMoves)
  * message they replace, go in the activity's saved state; a photo can pass the size Android lets that state hold, so the
  * photos are retained in memory instead and go with the process.
  */
-class MessageDraft(val text: TextFieldState, val replacing: MutableState<String?>, val photos: SnapshotStateList<PhonePhoto>)
+class MessageDraft(val text: TextFieldState, val replacing: MutableState<String?>, val photos: SnapshotStateList<PhonePhoto>) {
+    /** Counts asks for the box to take focus, such as the widget's message box's tap; the box answers each new one. */
+    val focusAsks = mutableIntStateOf(0)
+}
 
 @Composable
 fun rememberMessageDraft(): MessageDraft {
