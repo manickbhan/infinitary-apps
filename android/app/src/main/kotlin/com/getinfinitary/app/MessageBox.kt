@@ -231,11 +231,13 @@ fun MessageBox(
         }
     }
     val input = remember { FocusRequester() }
-    val focusAsks by draft.focusAsks
-    LaunchedEffect(focusAsks) {
-        if (focusAsks == 0) return@LaunchedEffect
+    val focusAsked by draft.focusAsked
+    LaunchedEffect(focusAsked) {
+        if (!focusAsked) return@LaunchedEffect
         withFrameNanos { }
         input.requestFocus()
+        // Answered once: the box leaves the composition on a tab switch, and a return to Home asks nothing again.
+        draft.focusAsked.value = false
     }
     var edits by remember { mutableIntStateOf(0) }
     LaunchedEffect(edits) {
@@ -608,8 +610,8 @@ private fun TakeBackMenu(open: Boolean, close: () -> Unit, moves: TakeBackMoves)
  * photos are retained in memory instead and go with the process.
  */
 class MessageDraft(val text: TextFieldState, val replacing: MutableState<String?>, val photos: SnapshotStateList<PhonePhoto>) {
-    /** Counts asks for the box to take focus, such as the widget's message box's tap; the box answers each new one. */
-    val focusAsks = mutableIntStateOf(0)
+    /** An ask for the box to take focus, such as the widget's message box's tap, held until the box answers it. */
+    val focusAsked = mutableStateOf(false)
 }
 
 @Composable
