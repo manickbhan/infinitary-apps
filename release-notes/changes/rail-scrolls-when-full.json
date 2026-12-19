@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "rail-scrolls-when-full",
+      "kind": "improvement",
+      "area": "settings",
+      "title": "A rail too short for its panels scrolls instead of folding them",
+      "body": "When the panels on a rail need more room than the window gives it, the rail no longer folds the middle ones down to their headers or moves them into a More row. Every open panel stays open at its full four rows, and the rail scrolls with your mouse wheel or trackpad, with Page Up and Page Down, or with the arrow keys when the rail itself has focus after Tab. Moving to a panel with F6 brings it into view, and dragging a panel near the top or the bottom of a long rail scrolls the rail to reach the rest. A collapsed panel is still a header, and a panel shorter than four rows keeps its own height.",
+      "picture": {
+        "dark": "rail-scrolls-when-full-dark.webp",
+        "light": "rail-scrolls-when-full-light.webp",
+        "alt": "A window at 960 by 640 with five open panels on the right rail, each showing its header and body at the same time as the rail scrolls, instead of folded headers and a More row"
+      },
+      "docsSite": ["panels"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

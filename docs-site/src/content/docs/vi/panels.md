@@ -5,7 +5,7 @@ source:
   "#the-apps-own-panels":
     "34f3e368de2569f9"
   "#arrange-your-panels":
-    "03bec221a1bf3117"
+    "8e5a87442ba0634e"
   "#show-a-panel-only-in-some-projects":
     "64037fac2732e70e"
   "#remove-a-panel":
@@ -67,7 +67,10 @@ Bạn có thể chuyển bất kỳ bảng nào sang một chỗ khác trên m�
   Nói với thuyền phó nơi bạn muốn đặt một bảng, chẳng hạn “chuyển Tác vụ sang thanh bên trái”.
 
 Một bảng bạn ẩn vẫn ở trong danh sách trong **Cài đặt**, để bạn có thể hiện lại.
-Khi một thanh bên hết chỗ, các bảng gần giữa thanh nhất sẽ được gấp lại trước.
+Khi một thanh bên hết chỗ, nó không gấp các bảng đang mở của bạn lại mà cuộn thay vào đó.
+Mọi bảng vẫn mở trên thanh bên, và bạn cuộn thanh bên bằng con lăn chuột hoặc bàn di chuột, hoặc nhấn Page Up và Page Down khi thanh bên đang có tiêu điểm.
+Với bàn phím, Tab đặt tiêu điểm lên thanh bên, nơi Home, End và các phím mũi tên cũng cuộn nó, và chuyển sang một bảng bằng F6 đưa bảng đó vào tầm nhìn.
+Khi bạn kéo phần đầu của một bảng gần mép trên hoặc mép dưới của một thanh bên dài, thanh bên cuộn để bạn với tới bất kỳ chỗ nào trên đó.
 Nếu ngay cả phần đầu của chúng cũng không vừa, một hàng như **Thêm 2** liệt kê các bảng còn lại.
 Chọn một bảng ở đó để đưa nó trở lại thanh bên.
 

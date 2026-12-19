@@ -5,7 +5,7 @@ source:
   "#the-apps-own-panels":
     "34f3e368de2569f9"
   "#arrange-your-panels":
-    "03bec221a1bf3117"
+    "8e5a87442ba0634e"
   "#show-a-panel-only-in-some-projects":
     "64037fac2732e70e"
   "#remove-a-panel":
@@ -67,7 +67,10 @@ Vous pouvez déplacer n’importe quel panneau à un autre endroit de l’une ou
   Dites à votre second où vous voulez un panneau, par exemple « déplace Tâches dans la colonne de gauche ».
 
 Un panneau que vous masquez reste dans la liste des **Réglages**, pour que vous puissiez l’afficher de nouveau.
-Quand une colonne manque de place, les panneaux les plus proches de son milieu se replient d’abord.
+Quand une colonne manque de place, elle ne replie pas vos panneaux ouverts ; elle défile à la place.
+Chaque panneau reste ouvert sur la colonne, et vous faites défiler la colonne avec la molette ou le pavé tactile, ou en appuyant sur Page précédente et Page suivante quand la colonne a le focus.
+Au clavier, Tab place le focus sur la colonne, où Origine, Fin et les flèches la font aussi défiler, et passer à un panneau avec F6 le fait apparaître.
+Quand vous faites glisser l’en-tête d’un panneau près du bord haut ou bas d’une longue colonne, la colonne défile pour que vous atteigniez n’importe quel endroit.
 Si même leurs en-têtes ne tiennent pas, une ligne comme **2 de plus** liste les autres.
 Choisissez-en un là pour le ramener sur la colonne.
 

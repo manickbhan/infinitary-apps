@@ -241,6 +241,7 @@ html[data-rails-folded]:not([data-rails-folded-for-settings])
   ) {
   width: 0;
   padding: 0;
+  border-width: 0;
   /* Its panels are out of sight, so out of reach of F6 and Tab as well:
      hidden once the rail has slid shut, and shown again at once when it
      opens (the rail's own transition leaves visibility out). */
@@ -268,7 +269,9 @@ html[data-rails-folded]:not([data-rails-folded-for-settings])
   resize: none;
   transition:
     width var(--dur-med) var(--ease-out),
-    padding var(--dur-med) var(--ease-out);
+    padding var(--dur-med) var(--ease-out),
+    border-top-width var(--dur-med) var(--ease-out),
+    border-bottom-width var(--dur-med) var(--ease-out);
 }
 [data-rail] > * {
   pointer-events: auto;
@@ -434,6 +437,73 @@ html[data-card-maximized] [data-prompt-notices] {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+/* A rail whose open panels need more height than it has scrolls instead of
+   folding one to its header (docs/renderer.md, "A scrolling rail";
+   plugins/railRoom.ts `railScrolls`, which sets `data-rail-scrolls`). Its
+   top and bottom air move from padding to transparent borders, so the
+   scrollport starts below the air, a panel scrolled into view lands clear of
+   the top bar, and the inner height Rail.tsx measures (clientHeight less
+   padding) is the scrollport's in both modes. An open panel keeps its floor,
+   a header and four rows (--rail-body-min-height) or its own shorter
+   content, and never shrinks; a collapsed panel keeps its header alone; the
+   bottom group still docks with margin-top: auto while the panels leave
+   room. The rail keeps pointer-events: none, so only its drawn panels take
+   the pointer and the wheel scrolls them and chains to the rail
+   (docs/crew-orbits.md, "Multiple work computers"); the rail itself is a
+   Tab stop while it scrolls and draws the focus ring inside its edge. The
+   scrollbar is the thin theme-token one Settings' lists use. */
+[data-rail][data-rail-scrolls] {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 var(--space-3) 0;
+  border-top: var(--space-8) solid transparent;
+  border-bottom: max(var(--space-4), env(safe-area-inset-bottom)) solid transparent;
+  transition:
+    width var(--dur-med) var(--ease-out),
+    border-bottom-width var(--dur-med) var(--ease-out);
+}
+[data-rail][data-rail-scrolls][data-rail-lifted] {
+  border-bottom-width: calc(var(--prompt-floor) + var(--prompt-height) + 108px + var(--space-4));
+}
+[data-rail][data-rail-scrolls]:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+[data-rail][data-rail-scrolls] > [data-side-panel] {
+  flex: 0 0 auto;
+  max-height: calc(var(--rail-header-height) + var(--rail-body-min-height) + var(--space-4));
+}
+[data-rail][data-rail-scrolls] > [data-side-panel][data-side-panel-collapsed] {
+  flex: 0 0 auto;
+  max-height: none;
+}
+[data-rail][data-rail-scrolls] > [data-create-panel-slot] {
+  flex: 0 0 auto;
+}
+[data-rail][data-rail-scrolls]::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+[data-rail][data-rail-scrolls]::-webkit-scrollbar-track {
+  background: transparent;
+}
+[data-rail][data-rail-scrolls]::-webkit-scrollbar-thumb {
+  background: var(--fg-3);
+}
+[data-rail][data-rail-scrolls]::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+[data-rail][data-rail-scrolls]::-webkit-scrollbar-corner {
+  background: transparent;
+}
+@supports not selector(::-webkit-scrollbar) {
+  [data-rail][data-rail-scrolls] {
+    scrollbar-width: thin;
+    scrollbar-color: var(--fg-3) transparent;
+  }
 }
 
 /* Placeholder text stays centered in the empty voice input, but the field

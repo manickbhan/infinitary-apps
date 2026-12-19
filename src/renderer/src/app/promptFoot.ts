@@ -81,6 +81,14 @@ export const FOOT_COUNT = "data-rail-foot";
 export const HEADER_COUNT = "data-rail-headers";
 
 /**
+ * Set on a rail whose panels' floors need more height than its whole room
+ * down to the window's bottom (`Rail.tsx`, `railScrolls`): a rail of only
+ * collapsed headers scrolls under the input otherwise, and its headers no
+ * longer dock at its foot for the input to stand on.
+ */
+export const OVERFLOWS = "data-rail-overflows";
+
+/**
  * Whether `rail`, ended above a one-line input that stands on `stacked`
  * headers, could still show a header for each of its panels. Lifting one that
  * could not would send panels into More with no room to bring any back.
@@ -153,7 +161,7 @@ function railsWithoutRoom(
 }
 
 /** Set on a rail that ends above the input (design/styles.css). */
-const LIFTED = "data-rail-lifted";
+export const LIFTED = "data-rail-lifted";
 
 /**
  * Set instead on a rail that should end above the input and has no room there
@@ -168,7 +176,10 @@ export const HEADERS_ONLY = "data-rail-headers-only";
  * as headers only, which stacks them all there (design/styles.css).
  */
 const FOOT_HEADERS = [
-  `[data-rail]:not([${LIFTED}]) > :is([data-side-panel][data-side-panel-collapsed][data-side-panel-placement-y="bottom"], [data-rail-more]):not([hidden])`,
+  // A scrolling rail does not dock its bottom headers at the window's foot;
+  // the rail ends above the input instead or keeps its own height header-only
+  // (Rail.tsx `data-rail-scrolls`, `data-rail-lifted`, `data-rail-headers-only`).
+  `[data-rail]:not([${LIFTED}], [data-rail-scrolls]) > :is([data-side-panel][data-side-panel-collapsed][data-side-panel-placement-y="bottom"], [data-rail-more]):not([hidden])`,
   `[data-rail][${HEADERS_ONLY}] > [data-side-panel][data-side-panel-collapsed]:not([hidden])`,
 ].join(", ");
 
@@ -216,7 +227,7 @@ export function usePromptFoot(
         rails.filter(
           (rail) =>
             sharesColumns(input, rail.getBoundingClientRect()) &&
-            rail.querySelector(EXPANDED_PANEL) !== null,
+            (rail.querySelector(EXPANDED_PANEL) !== null || rail.hasAttribute(OVERFLOWS)),
         ),
       );
       const without = railsWithoutRoom(
@@ -259,7 +270,10 @@ export function usePromptFoot(
     });
     const watch = () => {
       for (const rail of rails)
-        changes.observe(rail, { childList: true, attributeFilter: [FOOT_COUNT, HEADER_COUNT] });
+        changes.observe(rail, {
+          childList: true,
+          attributeFilter: [FOOT_COUNT, HEADER_COUNT, OVERFLOWS],
+        });
       for (const panel of document.querySelectorAll("[data-rail] > *")) {
         sizes.observe(panel);
         changes.observe(panel, {

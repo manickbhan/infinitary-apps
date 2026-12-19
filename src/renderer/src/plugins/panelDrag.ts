@@ -1,7 +1,7 @@
 import type { PanelMove } from "@shared/panelArrangement";
 import type { RailSide, RailY, SidePanelPlacement } from "@shared/plugins/manifest";
 import { TRASH_PATHS } from "./RemoveQuestion";
-import { RAIL_CONTENTS_SELECTOR } from "./railRoom";
+import { RAIL_CONTENTS_SELECTOR, RAIL_SCROLLS } from "./railRoom";
 
 /**
  * Moving a panel by hand (INF-2344; design skill
@@ -151,6 +151,51 @@ export function isHoldingPanel(): boolean {
   return holding;
 }
 
+/** How near the pointer must come to an edge of a scrolling rail before a held panel scrolls it, in px. */
+export const EDGE_SCROLL_ZONE = 48;
+/** The fastest a held panel scrolls a scrolling rail at its edge, in px per frame. */
+export const EDGE_SCROLL_MAX = 18;
+
+/**
+ * How far a held panel scrolls the rail whose visible space runs from `top`
+ * to `bottom`, with the pointer at `y` (positive scrolls down): nothing away
+ * from both edges, and faster the deeper into an edge it is, up to `max` a
+ * frame. A rail shorter than two zones takes half its height for each.
+ */
+export function edgeScrollStep(
+  y: number,
+  top: number,
+  bottom: number,
+  zone = EDGE_SCROLL_ZONE,
+  max = EDGE_SCROLL_MAX,
+): number {
+  const reach = Math.min(zone, (bottom - top) / 2);
+  if (reach <= 0) return 0;
+  const down = y - (bottom - reach);
+  if (down > 0) return Math.max(1, Math.round(Math.min(1, down / reach) * max));
+  const up = top + reach - y;
+  if (up > 0) return -Math.max(1, Math.round(Math.min(1, up / reach) * max));
+  return 0;
+}
+
+/** Scrolls the scrolling rail under the pointer by one edge step, returning how far it moved. */
+function scrollRailAt(x: number, y: number): number {
+  for (const rail of document.querySelectorAll<HTMLElement>(`[data-rail][${RAIL_SCROLLS}]`)) {
+    const box = rail.getBoundingClientRect();
+    if (x < box.left || x > box.right || y < box.top || y > box.bottom) continue;
+    const style = getComputedStyle(rail);
+    // The scrollport, within the rail's transparent top and bottom air borders.
+    const top = box.top + (Number.parseFloat(style.borderTopWidth) || 0);
+    const bottom = box.bottom - (Number.parseFloat(style.borderBottomWidth) || 0);
+    const step = edgeScrollStep(y, top, bottom);
+    if (step === 0) return 0;
+    const before = rail.scrollTop;
+    rail.scrollTop = before + step;
+    return rail.scrollTop - before;
+  }
+  return 0;
+}
+
 /**
  * A press that may pick a panel up. Call it from the handle's pointerdown;
  * the press stays an ordinary click until it travels far enough.
@@ -267,7 +312,19 @@ function pickUp(drag: PanelDrag, start: { x: number; y: number }, pointerId: num
   document.body.append(...zones, lit, line, ...(removeZone ? [removeZone.element] : []), ghost);
   let target: PanelDropTarget | undefined;
   let overRemove = false;
-  const follow = (x: number, y: number) => {
+  let at = start;
+  let edgeFrame = 0;
+  const edgeTick = () => {
+    edgeFrame = 0;
+    if (scrollRailAt(at.x, at.y) === 0) return;
+    // Targets and the line follow the panels the rail just scrolled.
+    follow(at.x, at.y);
+  };
+  const edgeScroll = () => {
+    if (edgeFrame === 0) edgeFrame = requestAnimationFrame(edgeTick);
+  };
+  const follow = (x: number, y: number, edges = true) => {
+    at = { x, y };
     ghost.style.transform = `translate(${x - offset.x}px, ${y - offset.y}px)`;
     overRemove = removeBox !== null && inside(removeBox, x, y);
     removeZone?.light(overRemove);
@@ -282,14 +339,16 @@ function pickUp(drag: PanelDrag, start: { x: number; y: number }, pointerId: num
     }
     lit.hidden = !target?.zone;
     if (target?.zone) place(lit, target.zone);
+    if (edges) edgeScroll();
   };
-  follow(start.x, start.y);
+  follow(start.x, start.y, false);
   return {
     follow,
     target: () => target,
     overRemove: () => overRemove,
     remove: () => {
       holding = false;
+      cancelAnimationFrame(edgeFrame);
       for (const element of [...zones, lit, line, ghost]) element.remove();
       removeZone?.element.remove();
       root.removeAttribute("data-panel-dragging");
@@ -394,6 +453,13 @@ export function railTargets(panelId: string): PanelDropTarget[] {
     const box = rail.getBoundingClientRect();
     const style = getComputedStyle(rail);
     const gap = Number.parseFloat(style.rowGap) || 0;
+    // A scrolling rail keeps its top and bottom air as transparent borders, so
+    // its visible space starts inside the padding and the border together.
+    const insetTop =
+      (Number.parseFloat(style.paddingTop) || 0) + (Number.parseFloat(style.borderTopWidth) || 0);
+    const insetBottom =
+      (Number.parseFloat(style.paddingBottom) || 0) +
+      (Number.parseFloat(style.borderBottomWidth) || 0);
     const panels = [
       ...rail.querySelectorAll<HTMLElement>(":scope > [data-side-panel]:not([hidden])"),
     ];
@@ -404,12 +470,10 @@ export function railTargets(panelId: string): PanelDropTarget[] {
     };
     const slot = rail.querySelector<HTMLElement>(":scope > [data-create-panel-slot]:not([hidden])");
     const more = rail.querySelector<HTMLElement>(":scope > [data-rail-more]");
-    const contentTop = slot
-      ? slot.getBoundingClientRect().bottom + gap / 2
-      : box.top + (Number.parseFloat(style.paddingTop) || 0);
+    const contentTop = slot ? slot.getBoundingClientRect().bottom + gap / 2 : box.top + insetTop;
     const contentBottom = more
       ? more.getBoundingClientRect().top - gap / 2
-      : box.bottom - (Number.parseFloat(style.paddingBottom) || 0);
+      : box.bottom - insetBottom;
     const group = (y: RailY): DropGroup => ({
       slot: { x: side, y },
       items: panels

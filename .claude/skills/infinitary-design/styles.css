@@ -165,6 +165,26 @@
 [data-side-panel][data-side-panel-collapsed] {
   flex-shrink: 0;
 }
+/* A rail whose open panels need more height than it has scrolls instead of
+   folding one to its header (the app's design/styles.css, `data-rail-scrolls`).
+   Its air becomes transparent top and bottom borders so the scrollport starts
+   below the top air; each panel keeps its floor and never shrinks; the bottom
+   group still docks while the panels leave room. */
+[data-rail][data-rail-scrolls] {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 var(--space-3) 0;
+  border-top: var(--space-8) solid transparent;
+  border-bottom: var(--space-4) solid transparent;
+}
+[data-rail][data-rail-scrolls] > [data-side-panel] {
+  flex: 0 0 auto;
+  max-height: calc(var(--rail-header-height) + var(--rail-body-min-height) + var(--space-4));
+}
+[data-rail][data-rail-scrolls] > [data-side-panel][data-side-panel-collapsed] {
+  flex: 0 0 auto;
+  max-height: none;
+}
 
 /* The message box's hint takes the theme's placeholder token, never the
    browser's grey (the app's design/styles.css). */

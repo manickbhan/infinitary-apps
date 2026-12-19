@@ -5,7 +5,7 @@ source:
   "#the-apps-own-panels":
     "34f3e368de2569f9"
   "#arrange-your-panels":
-    "03bec221a1bf3117"
+    "8e5a87442ba0634e"
   "#show-a-panel-only-in-some-projects":
     "64037fac2732e70e"
   "#remove-a-panel":
@@ -67,7 +67,10 @@ Puedes mover cualquier panel a otro lugar de cualquiera de las dos barras.
   Dile a tu primer oficial dónde quieres un panel, como «mueve Tareas a la barra izquierda».
 
 Un panel que ocultas se queda en la lista de **Configuración**, para que puedas volver a mostrarlo.
-Cuando una barra se queda sin espacio, los paneles más cercanos a su centro se pliegan primero.
+Cuando una barra se queda sin espacio, no pliega tus paneles abiertos; en su lugar, se desplaza.
+Cada panel sigue abierto en la barra, y desplazas la barra con la rueda del ratón o el trackpad, o pulsas Re Pág y Av Pág mientras la barra tiene el foco.
+Con el teclado, Tab pone el foco en la barra, donde Inicio, Fin y las teclas de flecha también la desplazan, y moverte a un panel con F6 lo trae a la vista.
+Mientras arrastras la cabecera de un panel cerca del borde superior o inferior de una barra larga, la barra se desplaza para que llegues a cualquier lugar de ella.
 Si ni siquiera caben sus encabezados, una fila como **2 más** enumera el resto.
 Elige uno ahí para devolverlo a la barra.
 

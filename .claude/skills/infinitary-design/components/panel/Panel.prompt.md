@@ -120,14 +120,16 @@ A drag of a row in Settings → Panels shows no zone: that row has its own Remov
 
 **When a rail runs out of room.**
 Expanded bodies keep four list rows (`--rail-body-min-height`, 124 px, owned by `tokens/rails.css`); a body whose complete content is shorter needs only its content height.
-When their shares would fall below that minimum, panels farthest from their anchored end fold to headers first: the lowest top panel or highest bottom panel, with top winning equal distances.
-An explicit expand pins that panel after unpinned panels, using the existing false collapse record, not a new setting.
-Folds are window state only and disappear when room returns.
-A folded chevron reads “Expand [title] · folded for room”.
-If headers alone cannot fit, the same middle-first order removes panels into one header-height More row at the rail’s foot, reserving room for that row too.
-The row reads “[count] more”, followed by the hidden titles in dim mono, with a trailing chevron; it has no card background.
+When the panels’ floors and gaps need more height than the rail has, the rail scrolls instead of folding any panel: every panel keeps its floor or its own shorter content height, collapsed panels keep their headers, and the bottom group still docks while the panels leave room.
+The rail is one Tab stop while it scrolls, with the focus ring inside its edge; the arrows, the page keys and the wheel scroll it, and wheel over a panel body that still has more to scroll chains to the rail at its end.
+Its empty column space stays the stage, so the crew can stand and be pressed there (`docs/crew-orbits.md`).
+Focus on a header, from F6 or a key, scrolls the panel’s header into the rail’s sight.
+A held panel dragged near the rail’s top or bottom edge scrolls the rail while it rests there.
+Collapsing a panel stays a header, and nothing about room writes collapse or visibility.
+There is no “folded for room” state on a normal rail any more; only the header-only fallback (`docs/renderer.md`, "The header-only fallback") folds every panel to its header, and when even those headers cannot fit it uses the More row at the rail’s foot.
+That row reads “[count] more”, followed by the hidden titles in dim mono, with a trailing chevron; it has no card background.
 Its existing RowMenu lists titles and their last summaries, takes arrows and Escape, and stays inside the window with a scrolling menu when necessary.
 Choosing an item moves it to its slot's end nearest the window's edge in the saved arrangement, where Settings → Panels shows it, and focuses its header; it does not change its collapse choice.
 Tab reaches the More control and F6 treats it as part of the rail, with the usual focus ring.
-
 The most recent More choice keeps a remaining header ahead of earlier pins, so choosing it really returns it to the rail.
+A lifted rail whose panels need more height also scrolls, ending above the input; the header-only fallback still folds headers only.

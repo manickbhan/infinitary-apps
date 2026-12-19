@@ -46,8 +46,11 @@ You can move any panel to another place on either rail.
   Tell your first mate where you want a panel, such as "move Tasks to the left rail".
 
 A panel you hide stays in the list in **Settings**, so you can show it again.
-When a rail runs out of room, the panels nearest its middle fold first.
-If even their headers do not fit, a row such as **2 more** lists the rest.
+When a rail runs out of room, it does not fold your open panels; it scrolls instead.
+Every panel stays open in the rail, and you scroll the rail with your mouse wheel or trackpad, or press Page Up and Page Down while the rail has focus.
+With the keyboard, Tab puts focus on the rail, where Home, End and the arrow keys scroll it too, and moving to a panel with F6 brings it into view.
+While you drag a panel's header near the top or the bottom of a long rail, the rail scrolls so you can reach any place on it.
+If even the headers do not fit, a row such as **2 more** lists the rest.
 Pick one there to bring it back to the rail.
 
 ## Show a panel only in some projects

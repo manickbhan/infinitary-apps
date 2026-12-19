@@ -943,7 +943,18 @@ Settings' tabs run down a column on its left (the design skill's `components/cor
 ## When a rail runs out of room
 
 `Rail.tsx` measures the rail’s available height, excluding padding and the create-panel invitation, and reads the minimum from the design skill’s `--rail-body-min-height` token.
-`railRoom.ts` folds panels nearest the middle first, keeping an explicit expand (the existing false collapse record) until unpinned panels fold.
+A rail whose open panels need more height than it has scrolls instead of folding any of them: `railRoom.ts` `neededHeight` compares each panel’s floor (its header plus the smaller of its content and four rows) and the gaps between them with that height, and `railScrolls` says when they exceed it.
+`Rail.tsx` then marks the rail `data-rail-scrolls`, and `railRoom` returns no folds and no More row; a rail that does fit draws exactly as before.
+The scrolling rail takes `overflow-y: auto` and keeps its air as transparent top and bottom borders, so the scrollport starts below the top air and winds down to the editable area, and each panel is `flex: 0 0 auto` at its floor or its own shorter content height.
+Collapsed panels keep their headers; the bottom group still docks with `margin-top: auto` while the panels leave room.
+The scrollbar is the thin `--fg-3` one Settings’ lists use; a rail that is not scrolling keeps the rules it had.
+The rail is one Tab stop of its own while it scrolls (`tabindex="0"`), draws its focus ring inside its edge, and the arrows, the page keys and the wheel scroll it (the wheel chains from a panel body that no longer scrolls).
+Its empty column space stays the stage, since the rail keeps `pointer-events: none`.
+A panel’s body keeps its own scrolling, and a panel a person collapsed stays a header.
+Focus on a panel’s header, from F6 or a key, scrolls it into the rail’s sight (`scrollIntoView({ block: "nearest" })` on its header, then focus the frame with `preventScroll`).
+While a panel is held for a move, a pointer near the rail’s top or bottom edge scrolls it, and the drop targets are read from the rects each frame as the rail moves.
+The lift and the header-only fallback keep their own path: a lifted scrolling rail ends above the input by its bottom border width, and a header-only rail still folds every panel to its header and gathers the ones that cannot fit into More.
+`headersOnlyRoom` folds panels nearest the middle first, keeping an explicit expand (the existing false collapse record) until unpinned panels fold.
 Top and bottom groups keep their anchored ends; equal distances fold the top panel first.
 Bodies with less than four rows of content need only their full content height.
 A fold never writes collapse or visibility settings, and room returning restores the panel.
@@ -953,5 +964,6 @@ The layout also keeps that panel as `morePick`, and a reset of the panel forgets
 The More row participates in F6 as a panel region, and its menu takes arrows and Escape.
 The narrow-window fold and each panel’s own presence remain independent.
 The ladder's folds are kept in one window store (`railFolds.ts`), written by the rail's measure and cleared when the rail is not drawn; the rail draws from it, and the window's answer about its panels reads it to name a panel `folded` or `gathered` (`docs/personal-panels.md`, "Placed on the rail").
+A scrolling rail folds nothing for room, so its panels read `drawn` or `collapsed`.
 
 The `morePick` panel keeps a remaining header ahead of earlier pins, so choosing it really returns it to the rail.

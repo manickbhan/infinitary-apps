@@ -5,7 +5,7 @@ source:
   "#the-apps-own-panels":
     "34f3e368de2569f9"
   "#arrange-your-panels":
-    "03bec221a1bf3117"
+    "8e5a87442ba0634e"
   "#show-a-panel-only-in-some-projects":
     "64037fac2732e70e"
   "#remove-a-panel":
@@ -67,7 +67,10 @@ Você pode mover qualquer painel para outro lugar em qualquer uma das barras lat
   Diga ao seu imediato onde você quer um painel, como “mova Tarefas para a barra lateral esquerda”.
 
 Um painel que você oculta continua na lista em **Ajustes**, então você pode mostrá-lo de novo.
-Quando falta espaço em uma barra lateral, os painéis mais perto do meio dela se recolhem primeiro.
+Quando falta espaço em uma barra lateral, ela não recolhe seus painéis abertos; ela rola em vez disso.
+Cada painel continua aberto na barra lateral, e você rola a barra com a roda do mouse ou o trackpad, ou pressiona Page Up e Page Down enquanto a barra está em foco.
+No teclado, Tab coloca o foco na barra, onde Home, End e as setas também a rolam, e ir para um painel com F6 o traz para a vista.
+Enquanto você arrasta o cabeçalho de um painel perto da borda de cima ou de baixo de uma barra comprida, a barra rola para você alcançar qualquer lugar nela.
 Se nem os cabeçalhos deles couberem, uma linha como **mais 2** lista o resto.
 Escolha um ali para trazê-lo de volta à barra lateral.
 

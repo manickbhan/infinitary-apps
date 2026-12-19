@@ -522,6 +522,19 @@ The mark reads only the headers' boxes and the base, never the floor it decided,
 A foot the headers lift takes the composer's growth down with it (`promptShellMax` less the lift), so the input's top still stops at the first mate's frame; the two floors are registered lengths (`@property`) so the hook reads them back in px.
 `window-size.spec.ts` ("keeps the collapsed panel headers clear of the main message") checks at every Size from 100% up (a smaller Size only gives the page more room), in a 1200 × 800 and the smallest window, that each drawn collapsed header shares no area with the input's box, with no card up and with a regular card up, and that the card stays clear of the input.
 
+### A scrolling rail
+
+When a rail's shown panels need more height than the rail has, the rail scrolls instead of folding a panel to its header (INF-37): every panel keeps its floor, collapsed panels keep their headers, and the bottom group still docks while the panels leave room.
+`railRoom.ts` decides this purely from measured facts: `neededHeight` sums each panel's header plus its body floor (its content height when shorter than `--rail-body-min-height` plus `--space-4`, otherwise that floor) and the gaps between panels, and `railScrolls` compares that with the rail's height less its padding and the create-your-own-panel slot.
+`Rail.tsx` sets `data-rail-scrolls` on the rail while `railScrolls` is true and `tabindex="0"` so the scroller is a Tab stop of its own with `--focus-ring-inset` on `:focus-visible`; it removes both when the panels fit again.
+In that mode `railRoom` returns empty sets, so the rail draws no fold and no More row; the header-only fallback (`headersOnlyRoom`) and the lift keep their own folds.
+The scrolling rail's styles live in `design/styles.css` under `[data-rail][data-rail-scrolls]`: `overflow-y: auto`, its top and bottom air as transparent borders (`--space-8` above, `max(--space-4, env(safe-area-inset-bottom))` below, widened to the full lift calculation when `data-rail-lifted`), `flex: 0 0 auto` on each panel capped at `header + --rail-body-min-height + --space-4`, the 3px `--fg-3` scrollbar pattern, and a `@supports not selector(::-webkit-scrollbar)` thin fallback.
+`clientHeight` ignores the borders, so the height `Rail.tsx` measures stays the scrollport's in both modes.
+Because the rail keeps `pointer-events: none`, a wheel over a panel chains to the rail when its body has nothing more to scroll, empty rail space remains the stage (`tests/browser/crew-under-rail.test.tsx`), and the scrollbar thumb is not draggable; the wheel, the trackpad, the arrows and the page keys scroll it.
+Focus on a header (`focusPanelFrame`, F6 through `railStore.askBodyFocus`) calls `scrollIntoView({ block: "nearest" })` on the panel's header and then focuses its frame with `preventScroll`.
+While a panel is held for a move, `panelDrag.ts` scrolls a scrolling rail near its top or bottom edge on each animation frame (`edgeScrollStep`, 48px zone, at most 18px a frame) and re-reads targets from live rects, so the drop line follows the scrolled panels.
+`railRoom.test.ts` unit-tests `neededHeight`, `railScrolls`, `headersOnlyRoom` and `heldByLift`; `tests/e2e/rail-scroll.spec.ts` drives the real window at 960×640 with five clock panels, wheeling and keying the rail to its last panel.
+
 ### Docked rails and the input's room
 
 The input is `min(560px, 100vw - occupied rails - 32px)` wide (`PROMPT_WIDTH`, `HomePrompt.tsx`), centred on the window under the first mate.

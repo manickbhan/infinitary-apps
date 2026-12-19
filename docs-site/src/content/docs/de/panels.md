@@ -5,7 +5,7 @@ source:
   "#the-apps-own-panels":
     "34f3e368de2569f9"
   "#arrange-your-panels":
-    "03bec221a1bf3117"
+    "8e5a87442ba0634e"
   "#show-a-panel-only-in-some-projects":
     "64037fac2732e70e"
   "#remove-a-panel":
@@ -67,8 +67,11 @@ Du kannst jedes Panel an eine andere Stelle auf einer der beiden Leisten verschi
   Sag deinem ersten Offizier, wohin ein Panel soll, zum Beispiel „Verschieb Aufgaben auf die linke Leiste“.
 
 Ein Panel, das du ausblendest, bleibt in der Liste unter **Einstellungen**, sodass du es wieder einblenden kannst.
-Wenn einer Leiste der Platz ausgeht, klappen zuerst die Panels in ihrer Mitte zusammen.
-Passen auch deren Kopfzeilen nicht mehr, listet eine Zeile wie **2 weitere** den Rest auf.
+Wenn einer Leiste der Platz ausgeht, klappt sie deine offenen Panels nicht zusammen; sie scrollt stattdessen.
+Jedes Panel bleibt auf der Leiste offen, und du scrollst die Leiste mit Mausrad oder Trackpad oder drückst Bild auf und Bild ab, während die Leiste den Fokus hat.
+Mit der Tastatur setzt Tab den Fokus auf die Leiste, wo auch Pos1, Ende und die Pfeiltasten sie scrollen, und mit F6 zu einem Panel zu wechseln holt es ins Bild.
+Ziehst du die Kopfzeile eines Panels nahe an den oberen oder unteren Rand einer langen Leiste, scrollt die Leiste, sodass du jede Stelle darauf erreichst.
+Passen auch die Kopfzeilen nicht mehr, listet eine Zeile wie **2 weitere** den Rest auf.
 Wähl dort eines aus, um es zurück auf die Leiste zu holen.
 
 ## Ein Panel nur in manchen Projekten zeigen {#show-a-panel-only-in-some-projects}

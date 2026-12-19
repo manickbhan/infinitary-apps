@@ -1045,10 +1045,12 @@ It is the only key the app registers with the system; what it does, which keys i
 
 ### Panels folded for room
 
-The counted More row at a rail’s foot is a panel region in the F6 walk.
-Tab reaches its control; Enter opens its menu, arrows choose a panel and Escape closes it.
+A rail whose panels need more room than it has scrolls instead of folding any of them: no panel is folded for room on a normal rail and no More row shows (`docs/renderer.md`, "A scrolling rail").
+While it scrolls the rail itself is one Tab stop (`tabindex="0"`, set by `Rail.tsx` with `data-rail-scrolls`), met in the Tab order before the controls of the panels it holds, and the arrows, Home, End, Page Up and Page Down scroll it by scrolling the rail element the browser focuses, with the focus ring drawn inside its edge.
+F6 lands on each panel on a scrolling rail as on any other; focusing a panel whose header is out of sight scrolls the rail so the header sits within the rail's visible space.
+Only the header-only fallback (`docs/renderer.md`, "The header-only fallback") still folds every panel to its header, and its counted More row at a rail’s foot is a panel region in the F6 walk.
+Tab reaches that More control; Enter opens its menu, arrows choose a panel and Escape closes it.
 Choosing a panel writes its move nearest the anchored end of its group and focuses its header.
-An expand on a folded header pins it after the other panels in the fold order, without recording the automatic fold itself.
 
 ## Keys used when not typing
 

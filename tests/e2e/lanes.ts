@@ -164,6 +164,7 @@ export const APPLICATION_SUITES = [
   "project-setup-card.spec.ts",
   "quit-mid-turn.spec.ts",
   "rail-overflow.spec.ts",
+  "rail-scroll.spec.ts",
   "record-activity.spec.ts",
   "region-shot.spec.ts",
   "release-menu.spec.ts",

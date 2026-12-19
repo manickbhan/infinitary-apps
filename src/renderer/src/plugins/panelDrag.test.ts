@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { columnTargets, type DropGroup, nearestTarget } from "./panelDrag";
+import {
+  columnTargets,
+  type DropGroup,
+  EDGE_SCROLL_MAX,
+  EDGE_SCROLL_ZONE,
+  edgeScrollStep,
+  nearestTarget,
+} from "./panelDrag";
 import { panelStepOf } from "./panelMoveKeys";
 
 /**
@@ -82,6 +89,43 @@ describe("nearestTarget", () => {
 
   it("lights nothing while the pointer is outside every rail", () => {
     expect(nearestTarget(targets, 400, 140)).toBeUndefined();
+  });
+});
+
+describe("edgeScrollStep", () => {
+  // INFI-37: a panel held near the top or bottom edge of a scrolling rail
+  // scrolls it on each frame, so a destination below the fold is reachable.
+  it("scrolls not at all away from both edges and down near the bottom edge", () => {
+    expect(edgeScrollStep(300, 60, 600)).toBe(0);
+    expect(edgeScrollStep(200, 60, 600)).toBe(0);
+    // Just inside the bottom zone at its inner edge: the slowest step, 1 px.
+    expect(edgeScrollStep(600 - EDGE_SCROLL_ZONE - 1, 60, 600)).toBe(0);
+    expect(edgeScrollStep(600 - EDGE_SCROLL_ZONE, 60, 600)).toBe(0);
+    expect(edgeScrollStep(600 - EDGE_SCROLL_ZONE + 1, 60, 600)).toBe(1);
+    // Deeper into the zone scrolls faster, never past the cap per frame.
+    expect(edgeScrollStep(580, 60, 600)).toBeGreaterThan(1);
+    expect(edgeScrollStep(600, 60, 600)).toBe(EDGE_SCROLL_MAX);
+    expect(edgeScrollStep(620, 60, 600)).toBe(EDGE_SCROLL_MAX);
+  });
+
+  it("scrolls up near the top edge, symmetric with the bottom", () => {
+    expect(edgeScrollStep(60 + EDGE_SCROLL_ZONE - 1, 60, 600)).toBe(-1);
+    expect(edgeScrollStep(80, 60, 600)).toBeLessThan(-1);
+    expect(edgeScrollStep(60, 60, 600)).toBe(-EDGE_SCROLL_MAX);
+    expect(edgeScrollStep(40, 60, 600)).toBe(-EDGE_SCROLL_MAX);
+    // A rail taller than two zones keeps the full zone at each edge.
+    expect(edgeScrollStep(60 + EDGE_SCROLL_ZONE, 60, 600)).toBe(0);
+  });
+
+  it("takes half a short rail for each zone so the two never overlap", () => {
+    // A 60 px scrollport: each zone is 30 px, not the full 48.
+    expect(edgeScrollStep(90, 60, 120)).toBe(0);
+    expect(edgeScrollStep(89, 60, 120)).toBe(-1);
+    expect(edgeScrollStep(91, 60, 120)).toBe(1);
+    expect(edgeScrollStep(120, 60, 120)).toBe(EDGE_SCROLL_MAX);
+    expect(edgeScrollStep(60, 60, 120)).toBe(-EDGE_SCROLL_MAX);
+    // A rail with no height at all cannot scroll.
+    expect(edgeScrollStep(60, 60, 60)).toBe(0);
   });
 });
 

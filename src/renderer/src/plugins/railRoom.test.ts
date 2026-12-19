@@ -1,88 +1,126 @@
 import { describe, expect, it } from "vitest";
-import { headersOnlyRoom, heldByLift, type RailRoomPanel, railRoom } from "./railRoom";
+import {
+  headersOnlyRoom,
+  heldByLift,
+  neededHeight,
+  type RailRoomPanel,
+  railRoom,
+  railScrolls,
+} from "./railRoom";
 
-// INF-609's accepted middle-first ladder: real header and four-row body readings.
+// INFI-37 (part scrolling-rail of INFI-36's approved plan, "Scroll instead of
+// folding"): real readings as Rail.tsx measures them - a 40 px header
+// (--rail-header-height), a body capped at the four-row floor plus --space-4
+// (124 + 16 = 140), a 12 px gap (--space-3).
+const panel = (id: string, overrides: Partial<RailRoomPanel> = {}): RailRoomPanel => ({
+  id,
+  end: "top",
+  header: 40,
+  body: 140,
+  collapsed: false,
+  pinned: false,
+  ...overrides,
+});
+
 const panels: RailRoomPanel[] = [
   "Computers",
   "Subscriptions",
   "Mac CI",
   "Open changes",
   "Tasks",
-].map((id, index) => ({
-  id,
-  end: index === 4 ? "bottom" : "top",
-  header: 40,
-  body: 140,
-  collapsed: false,
-  pinned: false,
-}));
+].map((id, index) => panel(id, { end: index === 4 ? "bottom" : "top" }));
 
-describe("the accepted rail fold ladder", () => {
-  it("folds the panels nearest the middle and restores them when height returns", () => {
-    const short = railRoom(panels, 600, 12, 40);
-    expect([...short.folded]).toEqual(["Open changes", "Mac CI", "Subscriptions"]);
-    expect(short.hidden.size).toBe(0);
-    expect(railRoom(panels, 1000, 12, 40).folded.size).toBe(0);
+describe("a rail whose open panels need more height than it has", () => {
+  it("scrolls and folds nothing, and stops scrolling when the height returns", () => {
+    // 5 x 180 + 4 x 12 = 948 px needed against a 600 px rail.
+    expect(neededHeight(panels, 12)).toBe(948);
+    expect(railScrolls(panels, 600, 12)).toBe(true);
+    const room = railRoom(panels, 600, 12, 40);
+    expect(room.folded.size).toBe(0);
+    expect(room.hidden.size).toBe(0);
+    // Exactly the needed height, or half a pixel short of it, is not over.
+    expect(railScrolls(panels, 948, 12)).toBe(false);
+    expect(railScrolls(panels, 947.6, 12)).toBe(false);
+    expect(railScrolls(panels, 947.4, 12)).toBe(true);
+    expect(railScrolls(panels, 1000, 12)).toBe(false);
   });
-  it("keeps an explicitly expanded middle panel until the unpinned panels have folded", () => {
-    const pinned = panels.map((panel) => ({ ...panel, pinned: panel.id === "Open changes" }));
-    expect([...railRoom(pinned, 600, 12, 40).folded]).toEqual([
-      "Mac CI",
-      "Subscriptions",
-      "Computers",
-    ]);
+
+  it("counts a collapsed panel as its header alone and a short body at its own content height", () => {
+    const mixed: RailRoomPanel[] = [
+      panel("full"),
+      panel("short", { body: 60 }),
+      panel("collapsed", { collapsed: true, body: 140 }),
+    ];
+    // 180 + (40 + 60) + 40 + 2 x 12 = 344 px.
+    expect(neededHeight(mixed, 12)).toBe(344);
+    // The short body keeps its own height: a rail at 344 px fits all three.
+    expect(railScrolls(mixed, 344, 12)).toBe(false);
+    // One pixel less than their floors plus gaps and the rail scrolls.
+    expect(railScrolls(mixed, 343, 12)).toBe(true);
   });
-  it("reserves the More header and hides at least two when one header no longer fits", () => {
-    const result = railRoom(panels, 240, 12, 40);
-    expect([...result.hidden]).toEqual(["Open changes", "Mac CI"]);
-    expect(panels.filter((panel) => !result.hidden.has(panel.id)).map((panel) => panel.id)).toEqual(
-      ["Computers", "Subscriptions", "Tasks"],
+
+  it("holds nothing for the lift on a rail that scrolls, since the lift folds nothing there", () => {
+    // Rail.tsx compares the room it has with the room down to the window's
+    // bottom; a normal rail folds in neither, so the lift holds no panel.
+    expect([...heldByLift(railRoom(panels, 300, 12, 40), railRoom(panels, 600, 12, 40))]).toEqual(
+      [],
     );
   });
-  it("folds the highest bottom panel first and honors personal collapse without writing it", () => {
-    const bottom = panels.map((panel) => ({ ...panel, end: "bottom" as const }));
-    expect([...railRoom(bottom, 800, 12, 40).folded]).toEqual(["Computers", "Subscriptions"]);
-    const collapsed = panels.map((panel) => ({ ...panel, collapsed: true }));
-    expect(railRoom(collapsed, 300, 12, 40).folded.size).toBe(0);
-    expect(collapsed.every((panel) => panel.collapsed)).toBe(true);
-  });
-  it("keeps every panel reachable through More when even one panel cannot fit", () => {
-    const result = railRoom(panels, 40, 12, 40);
-    expect(result.hidden.size).toBe(panels.length);
-  });
 });
 
-it("INF-609 write-move: a More choice returns even when the other panels were expanded explicitly", () => {
-  const pinned = panels.map((panel) => ({ ...panel, pinned: panel.id !== "Open changes" }));
-  const result = railRoom(pinned, 144, 12, 40, "Open changes");
-  expect(result.hidden.has("Open changes")).toBe(false);
-  expect(result.hidden.size).toBe(3);
-});
-
-// A held panel keeps its rail lifted, which stops the rail folding and
-// reopening; only a panel the lift itself folded may be held, not one that
-// never fit.
-describe("what the lift alone folded", () => {
-  const [tasks] = panels.slice(-1);
-  const rail = tasks ? [tasks] : [];
-  const room = (height: number) => railRoom(rail, height, 12, 40);
-
-  it("holds a panel that fits down to the window's bottom and not above the input", () => {
-    expect([...heldByLift(room(150), room(200))]).toEqual(["Tasks"]);
-  });
-  it("holds no panel that would be folded either way", () => {
-    expect([...heldByLift(room(100), room(150))]).toEqual([]);
-  });
-});
-
-// The header-only fallback (docs/renderer.md): a rail with no room above the
-// input for each panel's header keeps its full height and shows only headers.
+// The header-only fallback (docs/renderer.md, "The header-only fallback"): a
+// rail with no room above the input for each panel's header keeps its full
+// height, folds every panel to its header, and gathers the headers that still
+// cannot fit into its More row. It is the only rail that still folds.
 describe("a rail with no room above the main message", () => {
-  const shown = panels.map((panel) => ({ ...panel, collapsed: false }));
+  const shown = panels.map((item) => ({ ...item, collapsed: false }));
 
-  it("folds every panel to its header and gathers none where the headers fit", () => {
+  it("folds every expanded panel to its header and gathers none where the headers fit", () => {
     const room = headersOnlyRoom(shown, 2_000, 12, 40);
-    expect([...room.folded]).toEqual(shown.map((panel) => panel.id));
+    expect([...room.folded]).toEqual(shown.map((item) => item.id));
     expect(room.hidden.size).toBe(0);
+  });
+
+  it("holds every panel it folded for the input, not one that fits down to the window's bottom", () => {
+    const alone = headersOnlyRoom(shown, 120, 12, 40);
+    expect([...alone.folded]).toEqual(shown.map((item) => item.id));
+    expect([...heldByLift(alone, railRoom(shown, 1_000, 12, 40))]).toEqual(
+      shown.map((item) => item.id),
+    );
+    expect([...heldByLift(railRoom(shown, 1_000, 12, 40), railRoom(shown, 1_000, 12, 40))]).toEqual(
+      [],
+    );
+  });
+
+  it("gathers the middle headers into More, highest top panel first, keeping the bottom group", () => {
+    // Five headers and four gaps: 5 x 40 + 4 x 12 = 248 px. A 200 px room
+    // trades one header for the More row's 40 px header, then hides the next.
+    const room = headersOnlyRoom(shown, 200, 12, 40);
+    expect([...room.hidden]).toEqual(["Open changes", "Mac CI"]);
+    expect(shown.filter((item) => !room.hidden.has(item.id)).map((item) => item.id)).toEqual([
+      "Computers",
+      "Subscriptions",
+      "Tasks",
+    ]);
+  });
+
+  it("keeps a pinned panel until the unpinned ones have gone, and honors a personal collapse", () => {
+    const pinned = shown.map((item) => ({ ...item, pinned: item.id === "Open changes" }));
+    expect([...headersOnlyRoom(pinned, 200, 12, 40).hidden]).toEqual(["Mac CI", "Subscriptions"]);
+    // A panel the person collapsed stays a header even where it would fold.
+    const collapsed = shown.map((item) => ({ ...item, collapsed: true }));
+    expect(headersOnlyRoom(collapsed, 2_000, 12, 40).folded.size).toBe(0);
+    expect(collapsed.every((item) => item.collapsed)).toBe(true);
+  });
+
+  it("gathers every header into More when even one cannot fit", () => {
+    expect(headersOnlyRoom(shown, 40, 12, 40).hidden.size).toBe(shown.length);
+  });
+
+  it("INF-609 write-move: a More choice returns even when the other panels were expanded explicitly", () => {
+    const pinned = shown.map((item) => ({ ...item, pinned: item.id !== "Open changes" }));
+    const room = headersOnlyRoom(pinned, 144, 12, 40, "Open changes");
+    expect(room.hidden.has("Open changes")).toBe(false);
+    expect(room.hidden.size).toBe(3);
   });
 });

@@ -18,7 +18,7 @@ import { noteMountSnapshot, readPanelMounts, startPanelMounts } from "./panelMou
 import { panelRail } from "./panelRail";
 import { railFolds } from "./railFolds";
 import { railRefusals } from "./railRefusals";
-import { type RailRoomPanel, railRoom } from "./railRoom";
+import { headersOnlyRoom, type RailRoomPanel, railRoom } from "./railRoom";
 import { railStore } from "./railStore";
 
 // The real focus's first subscriber opens the window's task board read,
@@ -322,11 +322,12 @@ describe("the window's answer about its panels", () => {
       ).not.toBe("off");
   });
 
-  it("names the panels a short rail folded for room or gathered into More, as the rail measured them, apart from drawn ones", async () => {
-    // INF-711: the report reads the rail's own ladder (railFolds, written by
-    // Rail.tsx's measure), never a second room calculation. Five clocks on
-    // the left rail, as tests/e2e/rail-overflow.spec.ts docks them, the
-    // farthest top one collapsed by the captain.
+  it("names a scrolling rail's panels drawn or collapsed, never folded for room or gathered (INFI-37), and the header-only fallback's folded and gathered apart from drawn ones", async () => {
+    // INF-711 and INFI-37: the report reads the rail's own measure
+    // (railFolds, written by Rail.tsx's measure), never a second room
+    // calculation. Five clocks on the left rail, as
+    // tests/e2e/rail-scroll.spec.ts docks them, the farthest top one
+    // collapsed by the captain.
     const host = new PluginHost();
     plugins = new PersonalPlugins(host, () => {});
     const ids = ["clock-0", "clock-1", "clock-2", "clock-3", "clock-4"];
@@ -339,13 +340,14 @@ describe("the window's answer about its panels", () => {
     plugins.apply(snapshot);
     for (const id of ids) panelBodies.note(id, { version: VERSION, state: "drawn" });
     railStore.toggleCollapsed(collapsed);
-    // The rail's readings: a 40 px header (INF-609's measure), the design
-    // skill's four-row body minimum (tokens/rails.css), a 12 px gap.
+    // The rail's readings: the design skill's 40 px header
+    // (--rail-header-height), its four-row body minimum plus --space-4
+    // (124 + 16), a 12 px gap (--space-3).
     const readings: RailRoomPanel[] = ids.map((id) => ({
       id,
       end: id === "clock-4" ? "bottom" : "top",
       header: 40,
-      body: 124,
+      body: 140,
       collapsed: id === collapsed,
       pinned: false,
     }));
@@ -364,21 +366,23 @@ describe("the window's answer about its panels", () => {
     try {
       noteMountSnapshot(snapshot);
       await Promise.resolve();
+      // Five panels need 948 px: a 400 px rail scrolls instead, so every
+      // panel keeps its state: the captain's collapsed one is collapsed and
+      // the rest are drawn, none folded for room and none gathered.
       railFolds.note("left", railRoom(readings, 400, 12, 40));
       await Promise.resolve();
-      // Room for headers but not every body: the middle folds, the rest draw.
       expect(states()).toEqual({
-        "clock-0": "folded",
-        "clock-1": "folded",
-        "clock-2": "folded",
+        "clock-0": "drawn",
+        "clock-1": "drawn",
+        "clock-2": "drawn",
         "clock-3": "collapsed",
         "clock-4": "drawn",
       });
-      const short = railRoom(readings, 150, 12, 40);
+      // The header-only fallback (docs/renderer.md) still folds every panel
+      // it holds to its header and gathers the headers that do not fit.
+      const short = headersOnlyRoom(readings, 150, 12, 40);
       railFolds.note("left", short);
       await Promise.resolve();
-      // Not even every header: the gathered ones are in More, the captain's
-      // collapsed one too, and the folded ones keep their headers.
       expect(short.hidden).toContain(collapsed);
       expect(states()).toEqual(
         Object.fromEntries(ids.map((id) => [id, short.hidden.has(id) ? "gathered" : "folded"])),

@@ -14,7 +14,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useHeldFocus } from "../app/projectFocus";
-import { FOOT_COUNT, HEADER_COUNT, HEADERS_ONLY } from "../app/promptFoot";
+import { FOOT_COUNT, HEADER_COUNT, HEADERS_ONLY, LIFTED, OVERFLOWS } from "../app/promptFoot";
 import { useAtRest } from "../app/stage/atRest";
 import { RowMenu } from "../design/core/RowMenu";
 import { focusWithRing } from "../design/focus";
@@ -32,7 +32,14 @@ import { isPanelRemoveKey, PANEL_MOVE_KEYS, PANEL_REMOVE_KEYS, panelStepOf } fro
 import { panelRail, type RailSaid, shortParts, summaryLine, useRailSaid } from "./panelRail";
 import { removablePanel } from "./panelRemoveQuestion";
 import { railFolds, useRailFolds } from "./railFolds";
-import { headersOnlyRoom, heldByLift, type RailRoom, railRoom } from "./railRoom";
+import {
+  headersOnlyRoom,
+  heldByLift,
+  RAIL_SCROLLS,
+  type RailRoom,
+  railRoom,
+  railScrolls,
+} from "./railRoom";
 import { railStore, useBodyFocusAsk, usePanelCollapsed, useRailLayout } from "./railStore";
 import { SaidLine } from "./SaidLine";
 import { SaidParts } from "./SaidParts";
@@ -68,8 +75,9 @@ export function Rail({
   const layout = useRailLayout();
   const [, setSaidVersion] = useState(0);
   useEffect(() => panelRail.subscribe(() => setSaidVersion((version) => version + 1)), []);
-  // The ladder's folds live in one store, which the window's answer about
-  // its panels reads too (./railFolds.ts); a rail no longer drawn folds nothing.
+  // The header-only fallback's folds live in one store, which the window's
+  // answer about its panels reads too (./railFolds.ts); a rail no longer
+  // drawn folds nothing.
   const room = useRailFolds(side);
   useEffect(() => () => railFolds.clear(side), [side]);
   const bodyHeights = useRef(new Map<string, number>());
@@ -91,8 +99,15 @@ export function Rail({
       const minimum = probe.getBoundingClientRect().height;
       const header = probe.getBoundingClientRect().width;
       const probed = getComputedStyle(probe);
-      const ownPadding =
-        Number.parseFloat(probed.marginTop) + Number.parseFloat(probed.marginBottom);
+      const topAir = Number.parseFloat(probed.marginTop);
+      const ownBottom = Number.parseFloat(probed.marginBottom);
+      const ownPadding = topAir + ownBottom;
+      // The air the rail keeps under its panels when it ends above the input
+      // (`[data-rail][data-rail-lifted]`, design/styles.css), resolved by the
+      // same kind of probe because its calc mixes registered and plain tokens.
+      probe.style.marginBottom =
+        "calc(var(--prompt-floor) + var(--prompt-height) + 108px + var(--space-4))";
+      const liftedBottom = Number.parseFloat(getComputedStyle(probe).marginBottom);
       probe.remove();
       const readings = panels.flatMap((panel) => {
         const node = rail.querySelector<HTMLElement>(`[data-side-panel="${CSS.escape(panel.id)}"]`);
@@ -114,7 +129,18 @@ export function Rail({
       });
       const slot = rail.querySelector<HTMLElement>("[data-create-panel-slot]:not([hidden])");
       const slotRoom = slot ? slot.offsetHeight + gap : 0;
-      const height = rail.clientHeight - px("padding-top") - px("padding-bottom") - slotRoom;
+      // Whether the panels' floors need more room than the rail has, read from
+      // the rail's box and the design tokens, never its current padding: the
+      // scrolling rail's own air is borders and its padding eases between the
+      // two modes over `--dur-med`, so a value read mid-transition would take
+      // the mark off and on again. Client height leaves borders out, so they
+      // come back before the air is taken off.
+      const borderBox =
+        rail.clientHeight +
+        (Number.parseFloat(style.borderTopWidth) || 0) +
+        (Number.parseFloat(style.borderBottomWidth) || 0);
+      const bottomAir = rail.hasAttribute(LIFTED) ? liftedBottom : ownBottom;
+      const height = borderBox - topAir - bottomAir - slotRoom;
       // A lifted rail's margin is the composer's growth: unlifted, it has none.
       // Read from tokens, not the current padding, which folding the rails zeroes.
       // The row's height, not the rail's: a rail is never shorter than its
@@ -128,17 +154,33 @@ export function Rail({
       // Before the core writes the arrangement, the newest More pick still
       // leads the saved priority list.
       const picked = layout.morePick ?? layout.panelOrder?.[0];
-      const ladder = rail.hasAttribute(HEADERS_ONLY) ? headersOnlyRoom : railRoom;
-      const now = ladder(readings, height, gap, header, picked);
+      const headersOnly = rail.hasAttribute(HEADERS_ONLY);
+      // A normal rail folds nothing for room: when its panels need more than
+      // the height it has, it scrolls (design/styles.css `data-rail-scrolls`).
+      const now = headersOnly
+        ? headersOnlyRoom(readings, height, gap, header, picked)
+        : railRoom(readings, height, gap, header, picked);
+      const scrolls = !headersOnly && railScrolls(readings, height, gap);
+      rail.toggleAttribute(RAIL_SCROLLS, scrolls);
+      // A scrolling rail is one Tab stop of its own: the arrows and the page
+      // keys scroll it (docs/keyboard.md, "Parts of the window").
+      if (scrolls) rail.setAttribute("tabindex", "0");
+      else rail.removeAttribute("tabindex");
+      // What the rail would draw in its whole room down to the window's
+      // bottom: the header-only fallback folds every expanded panel in the
+      // room above the input, so all of them are held while it is header-only.
       const full = railRoom(readings, unlifted, gap, header, picked);
       const held = heldByLift(now, full);
+      // Whether the panels' floors would need more than the rail's whole room
+      // down to the window's bottom: such a rail's headers no longer dock at
+      // its foot and the input cannot stand on them, so the foot treats the
+      // rail as one the input must clear (app/promptFoot.ts).
+      const fullScrolls = railScrolls(readings, unlifted, gap);
+      rail.toggleAttribute(OVERFLOWS, fullScrolls);
       const alone = headersOnlyRoom(readings, unlifted, gap, header, picked);
-      const atFoot = readings.filter(
-        (panel) =>
-          panel.end === "bottom" &&
-          !full.hidden.has(panel.id) &&
-          (panel.collapsed || full.folded.has(panel.id)),
-      ).length;
+      const atFoot = fullScrolls
+        ? 0
+        : readings.filter((panel) => panel.end === "bottom" && panel.collapsed).length;
       const more = (room: RailRoom) => (room.hidden.size ? 1 : 0);
       rail.setAttribute(FOOT_COUNT, String(atFoot + more(full)));
       rail.setAttribute(HEADER_COUNT, String(readings.length - alone.hidden.size + more(alone)));
@@ -161,7 +203,7 @@ export function Rail({
       subtree: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ["data-side-panel-off-rail", HEADERS_ONLY],
+      attributeFilter: ["data-side-panel-off-rail", HEADERS_ONLY, "data-side-panel-collapsed"],
     });
     measure();
     return () => {
@@ -235,9 +277,12 @@ const notRunning: PanelSource<boolean> = { subscribe: () => () => {}, get: () =>
  * "Focus and the frames"), but it may move focus inside a frame that holds it.
  */
 function focusPanelFrame(id: string): void {
-  document
-    .querySelector<HTMLIFrameElement>(`[data-side-panel="${CSS.escape(id)}"] iframe`)
-    ?.focus({ preventScroll: true });
+  const section = document.querySelector<HTMLElement>(`[data-side-panel="${CSS.escape(id)}"]`);
+  // The frame's focus never scrolls (docs/renderer.md, "A scrolling rail"), so
+  // the panel's header is brought into the rail's sight first. A panel taller
+  // than the rail lands with its header in view, not its body's end.
+  section?.querySelector("header")?.scrollIntoView({ block: "nearest" });
+  section?.querySelector<HTMLIFrameElement>("iframe")?.focus({ preventScroll: true });
 }
 
 function PanelMount({
