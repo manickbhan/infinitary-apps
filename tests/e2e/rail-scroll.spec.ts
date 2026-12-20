@@ -240,7 +240,8 @@ test("a rail too short for five open panels scrolls to its last panel by wheel, 
       probe.remove();
       return height;
     });
-    expect(shortBody?.height ?? 0).toBeLessThan(bodyFloor);
+    if (!shortBody) throw new Error("clock-0 body is not rendered");
+    expect(shortBody.height).toBeLessThan(bodyFloor);
     await right.evaluate((node) => {
       (node as HTMLElement).scrollTop = 0;
     });
@@ -253,7 +254,9 @@ test("a rail too short for five open panels scrolls to its last panel by wheel, 
     await page.mouse.down();
     await page.mouse.move(dragX + 12, dragHeader.y + dragHeader.height / 2);
     await page.mouse.move(dragX, dragRail.y + dragRail.height - 4);
-    await expect.poll(async () => (await scrollMetrics(page, "right")).scrollTop).toBeGreaterThan(0);
+    await expect
+      .poll(async () => (await scrollMetrics(page, "right")).scrollTop)
+      .toBeGreaterThan(0);
     await expect
       .poll(async () => page.locator("[data-panel-drop-line]").count())
       .toBeGreaterThan(0);

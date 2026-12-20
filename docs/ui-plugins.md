@@ -67,7 +67,7 @@ Placement: a contribution declares a `preferredPlacement` (`x`: left/right rail,
 A collapsed panel keeps its whole header height when a sibling overflows. On a normal overflowing rail, expanded panels keep their floors and the rail scrolls; only the header-only fallback folds and gathers panels into More. A short panel shows all of its content and a long panel can still scroll its own body.
 The bottom group docks together: only its first shown panel consumes spare height above it, and later panels keep only the rail's normal gap.
 Hidden bottom panels do not consume the group's leading margin.
-The panel placement contracts cover docking, collapsed headers beside overflowing content and the header-only fallback. The scrolling-rail journey covers an overflowing rail; `tests/renderer/railExpandedPanels.spec.ts` retains its non-scrolling hand-built fixture for the base sharing rule.
+The focused browser stylesheet contracts are `tests/renderer/railDocking.spec.ts` for docking and `tests/renderer/collapsedRailPanel.spec.ts` for collapsed headers beside overflowing content. The header-only fallback is covered by `tests/e2e/window-size.spec.ts` and the `headersOnlyRoom` unit checks; the scrolling-rail journey covers normal overflow.
 A rail may also be drawn as headers only, whatever each panel's own state (`docs/renderer.md`, "The header-only fallback").
 A personal or added panel that names no placement lands at the top of the left rail (`DEFAULT_PERSONAL_PLACEMENT`).
 Above the left rail's top group, `Rail` draws the create-your-own-panel slot while it shows (`docs/first-launch.md`): it docks the rail as a panel does and counts toward no cap.
