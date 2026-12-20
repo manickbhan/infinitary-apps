@@ -579,7 +579,7 @@ None of that reads the draft's growth or the lift's own folds, so the mark canno
 A window too short for every header on a full-height rail still gathers some into More.
 A held panel (`data-side-panel-held`) is one that would have its body open at the rail's full height but is folded, or gathered into More, only to clear the message box, by the lift or by the header-only fallback.
 The room down to the window's bottom is read from the rail row (`[data-rail-row]`), never the rail: a rail is never shorter than its padding, which over a tall stack of headers passes the row's height.
-`window-size.spec.ts` ("a short window's full right rail settles") holds a rail of five panels still at two window sizes where these rules once took turns, and ("two tall header stacks") keeps the headers on a rail the lift would not help.
+`window-size.spec.ts` ("a short window's full right rail scrolls") holds a rail of five panels still at two window sizes where these rules once took turns, and ("two tall header stacks") keeps the headers on a rail the lift would not help.
 A window only narrowed moves the input across the rails without resizing either, so the hook also listens for the window's resize.
 
 A panel the rail makes shorter keeps its page at full height and scrolls its body from the top, as any panel with less room than its page asks does: Tasks keeps its first group, waiting on you, in sight.

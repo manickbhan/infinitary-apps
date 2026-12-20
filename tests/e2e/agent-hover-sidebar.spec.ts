@@ -468,9 +468,17 @@ for (const kind of ["create-slot", "more"] as const) {
     try {
       await prepare(launched, kind !== "more");
       await resizeWindow(launched.app, launched.page, SMALLEST_WINDOW);
-      await expect(
-        launched.page.locator(kind === "more" ? "[data-rail-more]" : "[data-create-panel-slot]"),
-      ).toBeVisible();
+      if (kind === "more") {
+        const rail = launched.page.locator('[data-rail="left"]');
+        await expect(rail).toHaveAttribute("data-rail-scrolls", "");
+        await expect(rail).toHaveAttribute("tabindex", "0");
+        await expect(rail.locator("[data-rail-more]")).toHaveCount(0);
+        await expect
+          .poll(() => rail.evaluate((node) => node.scrollHeight > node.clientHeight))
+          .toBe(true);
+      } else {
+        await expect(launched.page.locator("[data-create-panel-slot]")).toBeVisible();
+      }
       await hoverNearRail(launched, "left", SMALLEST_WINDOW, {
         allowOverlay: true,
         capture: `review-after-${kind}`,

@@ -838,7 +838,7 @@ function headersUnderInput(page: Page): Promise<string[]> {
   });
 }
 
-test("a short window's full right rail settles with Tasks folded beside the main message", async () => {
+test("a short window's full right rail scrolls without folding Tasks beside the main message", async () => {
   // The report: "There is some screen size where layout reflow is fighting".
   const userDataDir = scratchDir("infinitary-full-rail-");
   seedFullRightRail(userDataDir);
@@ -873,18 +873,23 @@ test("a short window's full right rail settles with Tasks folded beside the main
     const rail = page.locator('[data-rail="right"]');
     const tasks = page.locator('[data-side-panel="now"]');
     const input = promptInput(page);
-    // Polled: a resize may fold and lift once on its way, a loop never stops.
+    // Polled: a resize may mark a rail once, a loop never stops.
     const expectStill = () => expect.poll(() => layoutChanges(page)).toBe(0);
-    const expectFoldedAndStill = async () => {
+    const expectScrollingAndStill = async () => {
       await expectStill();
-      await expect(tasks).toHaveAttribute("data-side-panel-folded", "");
-      await expect(rail).toHaveAttribute("data-rail-lifted", "");
+      await expect(rail).toHaveAttribute("data-rail-scrolls", "");
+      await expect(rail).toHaveAttribute("tabindex", "0");
+      await expect(tasks).not.toHaveAttribute("data-side-panel-folded", "");
+      await expect(rail.locator("[data-rail-more]")).toHaveCount(0);
+      await expect
+        .poll(() => rail.evaluate((node) => node.scrollHeight > node.clientHeight))
+        .toBe(true);
       expect(await headersUnderInput(page)).toEqual([]);
     };
 
-    // The lift takes the room Tasks needs.
+    // The short rail scrolls instead of folding Tasks or showing More.
     await resizeWindow(app, page, { width: 1200, height: 790 });
-    await expectFoldedAndStill();
+    await expectScrollingAndStill();
     await capture(launched, "full-rail-recording-size.png");
 
     // The input's width, and so its lines, follow what the rails ask for.
@@ -892,45 +897,39 @@ test("a short window's full right rail settles with Tasks folded beside the main
     await input.fill(
       "A longer message for the first mate that wraps onto a second line and then a third line, as a person types a fuller request into the message box.",
     );
-    await expectFoldedAndStill();
+    await expectScrollingAndStill();
     await capture(launched, "full-rail-long-message.png");
     await input.fill("");
 
-    // Given the room, Tasks is drawn again.
+    // Given the room, the rail stops scrolling and Tasks remains open.
     await resizeWindow(app, page, { width: 1200, height: 1000 });
+    await expect(rail).not.toHaveAttribute("data-rail-scrolls", "");
     await expect(tasks).not.toHaveAttribute("data-side-panel-folded", "");
     await expect(panelBody(page, "now").getByText("Backlog item number 1").first()).toBeVisible();
     await expectStill();
 
-    // Collapsed by the person, nothing on the rail asks to end above the input.
+    // Collapsed by the person, the rail no longer needs a scrollport or lift.
     await resizeWindow(app, page, { width: 1200, height: 790 });
-    await expect(tasks).toHaveAttribute("data-side-panel-folded", "");
     await setTasksCollapsed(true);
     await expect(tasks).not.toHaveAttribute("data-side-panel-folded", "");
+    await expect(rail).not.toHaveAttribute("data-rail-scrolls", "");
     await expect(rail).not.toHaveAttribute("data-rail-lifted", "");
     await expectStill();
 
-    // Too short for Tasks even down to the window's bottom: it asks for
-    // neither the lift nor the card's clearance, so its rail keeps its room.
+    // Too short for every header at 150% uses the existing header-only fallback.
     await setTasksCollapsed(false);
     await chooseSize(page, 150);
-    // The ladder reads a panel's height while it draws it, so Tasks draws whole first.
     await resizeWindow(app, page, { width: 1200, height: 1050 });
-    // A new Size draws the panels afresh from the place Tasks kept, so the
-    // Backlog group opened above is still open (docs/ui-plugins.md, "A panel let go").
     await expect(panelBody(page, "now").getByText("Backlog item number 12")).toBeVisible();
     await expectStill();
     await resizeWindow(app, page, { width: 1200, height: 660 });
     await expectStill();
+    await expect(rail).toHaveAttribute("data-rail-headers-only", "");
+    await expect(rail).toHaveAttribute("data-rail-overflows", "");
     await expect(tasks).toHaveAttribute("data-side-panel-folded", "");
-    await expect(rail).not.toHaveAttribute("data-rail-lifted", "");
-    const clearanceAsked = () =>
-      page.evaluate(() =>
-        Number.parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue("--rail-docked-right"),
-        ),
-      );
-    await expect.poll(clearanceAsked).toBe(0);
+    await expect(tasks).toHaveAttribute("data-side-panel-held", "");
+    await expect(rail.locator("[data-rail-more]")).toHaveCount(0);
+    expect(await headersUnderInput(page)).toEqual([]);
   } finally {
     await launched.close();
   }
@@ -1145,12 +1144,10 @@ test("a header-only rail stacks its top headers clear of the main message", asyn
   }
 });
 
-test("a rail keeps its body open when the other rail's headers partly gather into More", async () => {
-  // Stopping the side panels' fold-and-reopen loop must not take away a body
-  // that still fits above the main message.
+test("a header-only fallback stays stable when the other rail gathers headers", async () => {
+  // Stopping the side panels' fold-and-reopen loop must not take away a rail's
+  // header-only fallback when the other rail has more headers than it can show.
   const userDataDir = scratchDir("infinitary-gathered-foot-");
-  // The app holds at most 16 panel frames, and a panel reopening over that
-  // cap shows its refusal instead of its body.
   seedHeaderStack(userDataDir, "left", 5, "top");
   seedHeaderStack(userDataDir, "left", 7);
   seedHeaderStack(userDataDir, "right", 1);
@@ -1171,18 +1168,27 @@ test("a rail keeps its body open when the other rail's headers partly gather int
       });
     });
     await expect(page.locator('[data-rail="left"] [data-rail-more]')).toBeVisible();
-    await expect(page.locator('[data-rail="right"]')).toHaveAttribute("data-rail-lifted", "");
+    const rail = page.locator('[data-rail="right"]');
+    await expect(rail).toHaveAttribute("data-rail-headers-only", "");
+    await expect(rail.locator("[data-rail-more]")).toHaveCount(0);
+    await expect(page.locator('[data-side-panel="right1"]')).toHaveAttribute(
+      "data-side-panel-folded",
+      "",
+    );
+    await expect(page.locator('[data-side-panel="right1"]')).toHaveAttribute(
+      "data-side-panel-held",
+      "",
+    );
+    await expect(page.locator('[data-side-panel="right1"] > header')).toBeVisible();
     await expect.poll(() => layoutChanges(page)).toBe(0);
-    // The panel's own words, in its frame: the body also holds a frame's refusal.
-    const frame = panelBody(page, "right1");
-    await expect(frame.getByText("right1")).toBeVisible();
+    expect(await headersUnderInput(page)).toEqual([]);
     await capture(launched, "gathered-foot.png");
   } finally {
     await launched.close();
   }
 });
 
-test("a rail counts the other rail's lone More row under the main message", async () => {
+test("a header-only rail counts the other rail's lone More row under the main message", async () => {
   // The header-only fallback (docs/renderer.md) judges its room against what
   // the other rail leaves under the main message, a lone More row included.
   const userDataDir = scratchDir("infinitary-lone-more-");
