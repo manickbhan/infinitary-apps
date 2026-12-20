@@ -1,8 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
+import { panelSlot } from "@shared/panelArrangement";
 import { scratchDir } from "../helpers/scratchDirs";
 import { type LaunchedApp, launchApp } from "./launch";
 import { resizeWindow, settled } from "./layout";
-import { movePanelTo } from "./panelLayout";
+import { movePanelTo, savedArrangement } from "./panelLayout";
 import { seedClockPanels } from "./personalFixtures";
 import { promptInput } from "./prompt";
 import { expectRailsDrawn } from "./rails";
@@ -224,6 +225,44 @@ test("a rail too short for five open panels scrolls to its last panel by wheel, 
     if (!rightEnd) throw new Error("the last clock has no body on the right rail");
     expect(rightEnd.body.top).toBeGreaterThanOrEqual(rightEnd.rail.top - 0.5);
     expect(rightEnd.body.bottom).toBeLessThanOrEqual(rightEnd.rail.bottom + 0.5);
+
+    // A real header drag near the scrollport edge autoscrolls the rail. The
+    // drop line is read again after scrolling, so the panel lands at the
+    // scrolled target rather than the position from before the edge move.
+    const shortBody = await page
+      .locator('[data-side-panel="clock-0"] [data-side-panel-body]')
+      .boundingBox();
+    const bodyFloor = await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.style.height = "var(--rail-body-min-height)";
+      document.body.append(probe);
+      const height = probe.getBoundingClientRect().height;
+      probe.remove();
+      return height;
+    });
+    expect(shortBody?.height ?? 0).toBeLessThan(bodyFloor);
+    await right.evaluate((node) => {
+      (node as HTMLElement).scrollTop = 0;
+    });
+    const dragHeader = await page.locator('[data-side-panel="clock-0"] > header').boundingBox();
+    const dragRail = await right.boundingBox();
+    const beforeDrag = await savedArrangement(page);
+    if (!dragHeader || !dragRail) throw new Error("clock-0 or its rail has no box");
+    const dragX = dragHeader.x + dragHeader.width / 2;
+    await page.mouse.move(dragX, dragHeader.y + dragHeader.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(dragX + 12, dragHeader.y + dragHeader.height / 2);
+    await page.mouse.move(dragX, dragRail.y + dragRail.height - 4);
+    await expect.poll(async () => (await scrollMetrics(page, "right")).scrollTop).toBeGreaterThan(0);
+    await expect
+      .poll(async () => page.locator("[data-panel-drop-line]").count())
+      .toBeGreaterThan(0);
+    const dropLine = await page.locator("[data-panel-drop-line]").boundingBox();
+    if (!dropLine) throw new Error("the scrolled rail has no drop target line");
+    await page.mouse.move(dropLine.x + dropLine.width / 2, dropLine.y + 2);
+    await page.mouse.up();
+    const arrangement = await savedArrangement(page);
+    expect(panelSlot(arrangement, "clock-0")).not.toEqual(panelSlot(beforeDrag, "clock-0"));
   } finally {
     await launched.close();
   }

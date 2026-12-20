@@ -470,7 +470,7 @@ html[data-card-maximized] [data-prompt-notices] {
 [data-rail][data-rail-scrolls]:focus-visible {
   box-shadow: var(--focus-ring-inset);
 }
-[data-rail][data-rail-scrolls] > [data-side-panel] {
+[data-rail][data-rail-scrolls] > [data-side-panel]:not([data-side-panel-size="fill"]) {
   flex: 0 0 auto;
   max-height: calc(var(--rail-header-height) + var(--rail-body-min-height) + var(--space-4));
 }

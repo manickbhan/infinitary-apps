@@ -58,16 +58,16 @@ Six rules, each with its test:
 | One rail width token, not resizable | `--rail-width` (skill and app `tokens/spacing.css`); `resize: none`; no resize affordance exists | `side-rails.spec.ts` |
 | A rail is a vertical stack of panels; the host owns title, attribution, and collapse; the plugin styles only the body | `SidePanelChrome` renders title/attribution from manifest data and the collapse control; the body sits in `[data-side-panel-body]`; collapse state is host-owned (`railStore.ts`) and kept by the CORE, in the `layout` preference (`src/shared/preferences.ts`), so it survives a relaunch; the host's own panels carry no attribution (the app never names itself) | `Rail.test.tsx`; `railStore.test.ts`; `side-rails.spec.ts` collapses a real panel and finds no attribution on the built-in ones, and `preferences.spec.ts` relaunches with a fresh window profile |
 | Home view only in v1 | `App.tsx` renders rails only when `view === "home"` | `side-rails.spec.ts` |
-| A rail holds every panel placed on it; expanded panels share its height evenly and scroll their bodies | the side-panel registry admits any number of panels, and the first mate's move check counts none; the stylesheet shares the rail's height (design/styles.css) | `personalPlugins.test.ts` docks the app's panels and the tests' five personal panels, four on the right rail, in placement order |
+| A rail holds every panel placed on it; expanded panels share available height when content fits, and the rail scrolls when content overflows | the side-panel registry admits any number of panels, and the first mate's move check counts none; the stylesheet keeps each panel's floor and makes an overflowing rail scroll (design/styles.css) | `personalPlugins.test.ts` docks the app's panels and the tests' five personal panels, four on the right rail, in placement order |
 
 **Visibility is data, not a verb.**
 A side panel binds a `PanelSource<T>` (`subscribe` + `get`, framework-free); `null` means nothing to show, and the host renders no chrome for it.
 There is no `show_panel` / `hide_panel` anywhere, and none is planned.
-Placement: a contribution declares a `preferredPlacement` (`x`: left/right rail, `y`: top/bottom of that rail's stack), an order, and a `size` (`content` hugs what it shows; `fill` takes the rail height its siblings leave); `placeSidePanels` stacks each rail's top group above its bottom group, in the order the captain's one saved arrangement lists them ("Preferences by talking"), and puts a panel the arrangement does not list yet in the slot its `preferredPlacement` asks for.
-A collapsed panel keeps its whole header height when a sibling overflows; expanded panels share the remaining space evenly, each capped at its own content, so a short panel shows all of it and a long one scrolls its body.
+Placement: a contribution declares a `preferredPlacement` (`x`: left/right rail, `y`: top/bottom of that rail's stack), an order, and a `size` (`content` hugs what it shows; `fill` takes the rail height its siblings leave). When panels fit, `placeSidePanels` stacks each rail's top group above its bottom group and expanded panels share the available height; when they do not fit, the rail scrolls without folding a panel. The saved arrangement still lists the four slots in draw order, and a panel it does not list yet lands in the slot its `preferredPlacement` asks for.
+A collapsed panel keeps its whole header height when a sibling overflows. On a normal overflowing rail, expanded panels keep their floors and the rail scrolls; only the header-only fallback folds and gathers panels into More. A short panel shows all of its content and a long panel can still scroll its own body.
 The bottom group docks together: only its first shown panel consumes spare height above it, and later panels keep only the rail's normal gap.
 Hidden bottom panels do not consume the group's leading margin.
-The focused browser stylesheet contracts are `tests/renderer/railDocking.spec.ts` for docking and `tests/renderer/collapsedRailPanel.spec.ts` for collapsed headers beside overflowing content, and `tests/renderer/railExpandedPanels.spec.ts` for two expanded panels sharing an overflowing rail.
+The panel placement contracts cover docking, collapsed headers beside overflowing content and the header-only fallback. The scrolling-rail journey covers an overflowing rail; `tests/renderer/railExpandedPanels.spec.ts` retains its non-scrolling hand-built fixture for the base sharing rule.
 A rail may also be drawn as headers only, whatever each panel's own state (`docs/renderer.md`, "The header-only fallback").
 A personal or added panel that names no placement lands at the top of the left rail (`DEFAULT_PERSONAL_PLACEMENT`).
 Above the left rail's top group, `Rail` draws the create-your-own-panel slot while it shows (`docs/first-launch.md`): it docks the rail as a panel does and counts toward no cap.
@@ -796,7 +796,7 @@ The e2e drives two of the three fixtures under `tests/fixtures/personal/` throug
 The third, `bad/panel.tsx`, has its `lodash` import refused with the path named, and nothing mounts for it (`src/core/personal/personalExtensions.test.ts`).
 
 Built since, by the plan's own sequencing and documented in `docs/personal-panels.md`: the component library, the skills and `pluginLint` (Step 3); the `personal` workspace kind, the crewmate brief, the stamp and the commit at turn end, `lint_panel` and `capture_panel`, the declared app-data reads, "your surfaces" and `personalize remove` (Step 4); the host-owned switch, the safe-mode boot and Observe's Panels group (Step 5, the last).
-Rail overflow follows the measured fold ladder below.
+Rail overflow uses the measured scrolling rule; only the header-only fallback uses the fold ladder below.
 
 ## Preferences by talking (talk-to-personalize Step 1)
 
