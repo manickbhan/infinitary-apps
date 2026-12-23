@@ -107,7 +107,10 @@ export type ReviewsHost = {
   heldModel(deviceId: string, bucket: Slot): string | undefined;
   /** Whether a background job of the task still counts as moving (`IdleLadder.jobInBound`). */
   jobRunning(taskId: string): boolean;
-  /** Whether the task's turn runs, or its lane holds guidance a turn will serve. */
+  /**
+   * Whether the task's turn runs, its lane holds guidance a turn will serve, or
+   * its computer is out of reach, where either may be so unseen.
+   */
   turnOwed(taskId: string): boolean;
   /** Whether the decision model's merge question is on now (`changedWorkDecider`); absent, off. */
   mergeQuestionOn?(): boolean;

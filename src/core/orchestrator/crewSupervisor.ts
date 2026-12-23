@@ -733,7 +733,9 @@ export class CrewSupervisor {
       heldModel: (deviceId, bucket) => this.starts.spent.held(deviceId, bucket),
       jobRunning: (taskId) => this.ladder.jobInBound(taskId, this.now()),
       turnOwed: (taskId) =>
-        this.tasks.get(taskId)?.turn.busy === true || this.facts.servesTurn(taskId, this.now()),
+        this.tasks.get(taskId)?.turn.busy === true ||
+        this.facts.servesTurn(taskId, this.now()) ||
+        this.facts.outOfReach(taskId),
       mergeQuestionOn: () => this.mergeDirections?.enabled() === true,
     });
     this.crewmateCards = new CrewmateCards(options, {
