@@ -731,6 +731,9 @@ export class CrewSupervisor {
       startTask: (spec) => this.starts.startTask(spec),
       reviewBuilderOf: (record) => this.reviewReads.reviewBuilderOf(record),
       heldModel: (deviceId, bucket) => this.starts.spent.held(deviceId, bucket),
+      jobRunning: (taskId) => this.ladder.jobInBound(taskId, this.now()),
+      turnOwed: (taskId) =>
+        this.tasks.get(taskId)?.turn.busy === true || this.facts.servesTurn(taskId, this.now()),
       mergeQuestionOn: () => this.mergeDirections?.enabled() === true,
     });
     this.crewmateCards = new CrewmateCards(options, {

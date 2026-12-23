@@ -105,6 +105,10 @@ export type ReviewsHost = {
   reviewBuilderOf(record: TaskRecord | undefined): TaskRecord | undefined;
   /** The captain's model for a computer and level a spent allowance stopped, while it holds (`SpentStarts.held`). */
   heldModel(deviceId: string, bucket: Slot): string | undefined;
+  /** Whether a background job of the task still counts as moving (`IdleLadder.jobInBound`). */
+  jobRunning(taskId: string): boolean;
+  /** Whether the task's turn runs, or its lane holds guidance a turn will serve. */
+  turnOwed(taskId: string): boolean;
   /** Whether the decision model's merge question is on now (`changedWorkDecider`); absent, off. */
   mergeQuestionOn?(): boolean;
 };
@@ -812,6 +816,53 @@ export class Reviews {
   }
 
   /**
+   * A held missing verdict is told once its reviewer's job no longer counts
+   * as moving and no turn of the reviewer is coming to answer it. A review
+   * in the backlog keeps it until a start.
+   */
+  tellHeldUnstated(): void {
+    for (const review of this.options.tasks.listActive()) {
+      const held = review.delivery?.heldUnstated;
+      if (!held || review.backlogSince != null) continue;
+      if (this.host.jobRunning(review.id) || this.host.turnOwed(review.id)) continue;
+      const builder = this.host.reviewBuilderOf(review);
+      this.holdUnstated(review, undefined);
+      if (builder) this.tellUnstated(review, builder, held.crewmate, held.excerpt);
+    }
+  }
+
+  private holdUnstated(
+    review: TaskRecord,
+    held: { crewmate: string; excerpt: string } | undefined,
+  ): void {
+    if (held || review.delivery?.heldUnstated)
+      this.options.tasks.delivery.recordChangeEvidence(review.id, {
+        heldUnstated: held,
+      });
+  }
+
+  private tellUnstated(
+    review: TaskRecord,
+    builder: TaskRecord,
+    crewmate: string,
+    excerpt: string,
+  ): void {
+    this.host.notifyOp(
+      {
+        facts: {
+          kind: "review-unstated",
+          task: { id: review.id, title: review.title },
+          builder: { id: builder.id, title: builder.title },
+          crewmate,
+          excerpt,
+        },
+      },
+      "crewmate-report",
+      review.id,
+    );
+  }
+
+  /**
    * A review task reported (delivery rigor phase 2; verdict semantics
    * revised by the captain 2026-09-19; the typed record, INF-1875). The
    * verdict is the typed review record the turn reported on
@@ -819,7 +870,9 @@ export class Reviews {
    * verdict, its findings and risk ride along, and nothing is read off the
    * report's words. A report with no typed record, or one at another head,
    * records nothing and spends no round: a reviewer's acknowledgment is not
-   * a review, and the review stays open regardless. Info findings never
+   * a review, and the review stays open regardless. While the reviewer's own
+   * background job runs, the first mate is not told of the missing verdict
+   * yet (`tellHeldUnstated`). Info findings never
    * block (the no-mistakes rule), so they ride a clear review; the record
    * itself refuses a contradiction, and the code judgment is the verdict
    * as typed at every care.
@@ -852,20 +905,9 @@ export class Reviews {
       return;
     }
     const builderTask = { id: builder.id, title: builder.title };
-    const unstated = (words = excerpt) =>
-      this.host.notifyOp(
-        {
-          facts: {
-            kind: "review-unstated",
-            task: reviewTask,
-            builder: builderTask,
-            crewmate: task.crewmate,
-            excerpt: words,
-          },
-        },
-        "crewmate-report",
-        task.id,
-      );
+    const unstated = (words = excerpt) => this.tellUnstated(review, builder, task.crewmate, words);
+    // This report is newer than one still held: it alone says what is owed.
+    this.holdUnstated(review, undefined);
     // The typed review record on the turn's report is the verdict
     // (INF-1875). A report without one states nothing (captain ruling,
     // 2026-09-19): a reviewer's acknowledgment - "standing by", "no new
@@ -895,7 +937,11 @@ export class Reviews {
           "crewmate-report",
           builder.id,
         );
-      else if (!this.reviewCardOpen(task.id) || !this.assignedAsRead(review, builder)) unstated();
+      else if (!this.reviewCardOpen(task.id) || !this.assignedAsRead(review, builder)) {
+        if (this.host.jobRunning(task.id))
+          this.holdUnstated(review, { crewmate: task.crewmate, excerpt });
+        else unstated();
+      }
       return;
     }
     // A verdict belongs to the commit assigned before this turn, not a
