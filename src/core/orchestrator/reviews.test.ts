@@ -1640,7 +1640,15 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         if (where !== "here") tasks.placement.setDevice(reviewId, "other-computer");
 
         const woken = fakeCrewmate();
-        const next = reboot(first, async () => woken);
+        // A real conversation takes a while to reopen, and boot does not wait for it.
+        let reopen = () => {};
+        const reopening = new Promise<void>((resolve) => {
+          reopen = resolve;
+        });
+        const next = reboot(first, async () => {
+          await reopening;
+          return woken;
+        });
         const ops: string[] = [];
         await next.watch.sweepGates(Date.now());
         next.setFirstmateHooks({
@@ -1670,6 +1678,9 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         });
         await tick();
         await recovered;
+        expect(notices()).toEqual([]);
+        reopen();
+        await tick();
 
         // The turn that hears the job's end finishes with no report at all.
         if (where === "here") {

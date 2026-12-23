@@ -735,6 +735,8 @@ export class CrewSupervisor {
       turnOwed: (taskId) =>
         this.tasks.get(taskId)?.turn.busy === true ||
         this.facts.servesTurn(taskId, this.now()) ||
+        // Taken off the lane while its conversation is still reopening.
+        options.inbox.inFlight(taskId).length > 0 ||
         this.facts.outOfReach(taskId),
       mergeQuestionOn: () => this.mergeDirections?.enabled() === true,
     });
